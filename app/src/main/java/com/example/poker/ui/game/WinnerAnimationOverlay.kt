@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun WinnerAnimationOverlay(
@@ -232,7 +233,7 @@ fun VolumetricTextWithStaggeredReveal(
 
     LaunchedEffect(isParentVisible) {
         if (isParentVisible) {
-            delay(index * 120L) // Поочередная задержка (staggered delay)
+            delay((index * 120L).milliseconds) // Поочередная задержка (staggered delay)
             visible = true
         } else {
             visible = false

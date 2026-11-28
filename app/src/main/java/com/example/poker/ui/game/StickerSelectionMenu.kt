@@ -98,9 +98,7 @@ fun StickerSelectionMenu(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         repeat(5) { colIndex ->
-                            val item = itemsForCurrentPage[rowIndex * 5 + colIndex]
-
-                            when (item) {
+                            when (val item = itemsForCurrentPage[rowIndex * 5 + colIndex]) {
                                 is StickerGridItem.Sticker -> IconButton(
                                     onClick = { onStickerSelected(item.id) },
                                     modifier = Modifier.weight(1f)

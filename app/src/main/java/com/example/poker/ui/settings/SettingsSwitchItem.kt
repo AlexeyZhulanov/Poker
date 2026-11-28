@@ -20,30 +20,26 @@ fun SettingsSwitchItem(
     modifier: Modifier = Modifier
 ) {
     ListItem(
-        // Заголовок настройки
-        headlineContent = { Text(title) },
-        // Описание, что делает эта настройка
-        supportingContent = { Text(description) },
-        // Иконка слева
+        modifier = modifier
+            .toggleable(
+                value = checked,
+                onValueChange = onCheckedChange,
+                role = Role.Switch
+            ),
         leadingContent = {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
             )
         },
-        // Переключатель справа
         trailingContent = {
             Switch(
                 checked = checked,
                 onCheckedChange = null // null, т.к. обработчик на всей строке
             )
         },
-        modifier = modifier
-            // Делаем всю строку кликабельной
-            .toggleable(
-                value = checked,
-                onValueChange = onCheckedChange,
-                role = Role.Switch
-            )
-    )
+        supportingContent = { Text(description) }
+    ) {
+        Text(title)
+    }
 }

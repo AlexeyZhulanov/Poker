@@ -1,5 +1,6 @@
 package com.example.poker.ui.game
 
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -21,7 +22,9 @@ import com.example.poker.shared.dto.OutsInfo
 import com.example.poker.shared.dto.PlayerStatus
 import com.example.poker.shared.dto.SocialAction
 import com.example.poker.shared.model.Card
-import com.example.poker.ui.game.RunItUiState.*
+import com.example.poker.ui.game.RunItUiState.AwaitingFavoriteConfirmation
+import com.example.poker.ui.game.RunItUiState.AwaitingUnderdogChoice
+import com.example.poker.ui.game.RunItUiState.Hidden
 import com.example.poker.util.ROOM_ID
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
@@ -59,11 +62,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import java.net.URLDecoder
 import java.util.Base64
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface RunItUiState {
     data object Hidden : RunItUiState
@@ -98,7 +101,7 @@ class GameViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val encodedUrl: String = savedStateHandle.get<String>("gameUrl") ?: ""
-    private val gameUrl: String = URLDecoder.decode(encodedUrl, "UTF-8")
+    private val gameUrl: String = Uri.decode(encodedUrl)
     private val isOffline: Boolean = savedStateHandle.get<Boolean>("isOffline") ?: false
     private val isHost: Boolean = isOffline && gameUrl.contains("localhost")
     private val roomId: String = if(isOffline) ROOM_ID else gameUrl.substringAfterLast('/')
@@ -362,7 +365,7 @@ class GameViewModel @Inject constructor(
                                                     val runoutCards = currentState.communityCards.drop(_staticCommunityCards.value.size)
                                                     val index = runIndex - 1
                                                     val list = runoutCards.toPersistentList()
-                                                    if(index in 0 until mutableList.size) {
+                                                    if(index in mutableList.indices) {
                                                         mutableList[index] = list
                                                     } else if(index == mutableList.size) {
                                                         mutableList.add(list)
@@ -443,9 +446,9 @@ class GameViewModel @Inject constructor(
                                         winnerDisplayJob?.cancel()
                                         // Запускаем новый таймер на 3 секунды, чтобы скрыть подсветку
                                         winnerDisplayJob = viewModelScope.launch {
-                                            delay(500L)
+                                            delay(500L.milliseconds)
                                             _boardResult.value = message.payments.toImmutableList()
-                                            delay(5000L)
+                                            delay(5000L.milliseconds)
                                             _boardResult.value = null
                                         }
                                     }
@@ -458,22 +461,22 @@ class GameViewModel @Inject constructor(
                                                 stickerCleanupJobs[playerId]?.cancel()
 
                                                 // 2. Обновляем UI, чтобы показать стикер
-                                                _showStickerActions.update { it.put(playerId, newStickerDisplay) }
+                                                _showStickerActions.update { it.putting(playerId, newStickerDisplay) }
 
                                                 // 3. Запускаем новую задачу по очистке и сохраняем ее
                                                 stickerCleanupJobs[playerId] = viewModelScope.launch {
-                                                    delay(3000L)
-                                                    _showStickerActions.update { it.remove(playerId) }
+                                                    delay(3000L.milliseconds)
+                                                    _showStickerActions.update { it.removing(playerId) }
                                                 }
                                             }
                                             is SocialAction.ThrowItem -> {
                                                 val playerId = message.fromPlayerId
                                                 val itemData = StickerDisplay(stickerId = action.itemId)  to action.targetUserId
                                                 itemCleanupJobs[playerId]?.cancel()
-                                                _throwItemActions.update { it.put(playerId, itemData) }
+                                                _throwItemActions.update { it.putting(playerId, itemData) }
                                                 itemCleanupJobs[playerId] = viewModelScope.launch {
-                                                    delay(3000L)
-                                                    _throwItemActions.update { it.remove(playerId) }
+                                                    delay(3000L.milliseconds)
+                                                    _throwItemActions.update { it.removing(playerId) }
                                                 }
                                             }
                                             else -> {} // todo DrawLine
@@ -584,7 +587,7 @@ class GameViewModel @Inject constructor(
                 }
                 _isReconnecting.value = true
                 Log.d("testGameWS", "Disconnected. Reconnecting in 5 seconds...")
-                delay(5000L) // Пауза перед попыткой переподключения
+                delay(5000L.milliseconds) // Пауза перед попыткой переподключения
             }
         }
     }
@@ -640,7 +643,7 @@ class GameViewModel @Inject constructor(
     private fun lockActionPanel() {
         _isActionPanelLocked.value = true
         lockJob = viewModelScope.launch {
-            delay(5000L)
+            delay(5000L.milliseconds)
             _isActionPanelLocked.value = false
         }
     }
@@ -697,7 +700,6 @@ class GameViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         if (isHost) {
             offlineHostManager.stopAll() // останавливаем локальный сервер
         } else if(isOffline) {

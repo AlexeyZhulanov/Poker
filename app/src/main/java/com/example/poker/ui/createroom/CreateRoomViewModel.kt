@@ -1,5 +1,6 @@
 package com.example.poker.ui.createroom
 
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.net.URLEncoder
 import javax.inject.Inject
 
 @HiltViewModel
@@ -78,12 +78,13 @@ class CreateRoomViewModel @Inject constructor(
     }
 
     private suspend fun createOnlineRoom(request: CreateRoomRequest) {
-        val result = gameRepository.createRoom(request)
-        when(result) {
+        when(val result = gameRepository.createRoom(request)) {
             is Result.Success -> {
                 GameRoomCache.currentRoom = result.data
                 val url = "$serverSocketUrl/play/${result.data.roomId}"
-                _navigationEvent.emit(URLEncoder.encode(url, "UTF-8") to false)
+                val encodedUrl = Uri.encode(url)
+
+                _navigationEvent.emit(encodedUrl to false)
             }
             is Result.Error -> {
                 Log.d("testError", result.message)
@@ -105,8 +106,8 @@ class CreateRoomViewModel @Inject constructor(
     private fun encodeUrlWithCredentialsOffline(): String {
         val baseUrl = "ws://localhost:8080/play"
         val userId = appSettings.getUserId()
-        val username = URLEncoder.encode(appSettings.getUsername(), "UTF-8")
+        val username = Uri.encode(appSettings.getUsername())
         val fullUrl = "$baseUrl?userId=$userId&username=$username"
-        return URLEncoder.encode(fullUrl, "UTF-8") // Кодируем весь URL для навигации
+        return Uri.encode(fullUrl) // Кодируем весь URL для навигации
     }
 }

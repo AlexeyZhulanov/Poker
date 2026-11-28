@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class LobbyViewModel @Inject constructor(
@@ -61,7 +62,7 @@ class LobbyViewModel @Inject constructor(
             val token = appSettings.getAccessToken()
 
             if(token == null) {
-                delay(500)
+                delay(500L.milliseconds)
                 authEventBus.postEvent(AuthEvent.SessionExpired)
                 return@launch
             }
@@ -89,7 +90,7 @@ class LobbyViewModel @Inject constructor(
                 }
                 if(!isConnectingToGame) _isReconnecting.value = true
                 Log.d("testLobbyWS", "Disconnected. Reconnecting in 5 seconds...")
-                delay(5000L) // Пауза перед попыткой переподключения
+                delay(5000L.milliseconds) // Пауза перед попыткой переподключения
             }
         }
     }
@@ -119,7 +120,7 @@ class LobbyViewModel @Inject constructor(
                     }
                 }
             } finally {
-                delay(2000)
+                delay(2000.milliseconds)
                 _isLoading.value = false
             }
         }

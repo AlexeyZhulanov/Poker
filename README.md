@@ -1,6 +1,6 @@
 # ♠️ Poker: Full-Stack Kotlin Texas Hold'em
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.3.10-blue.svg)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-blue.svg)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-UI-success.svg)](https://developer.android.com/jetpack/compose)
 [![Ktor](https://img.shields.io/badge/Ktor-Server%20%7C%20Client-orange.svg)](https://ktor.io/)
 [![Architecture](https://img.shields.io/badge/Architecture-MVI%20%7C%20Clean-lightgrey.svg)]()
@@ -103,16 +103,16 @@
 
 ## 🛠 Технологический стек
 
-| Категория | Технологии |
-| :--- | :--- |
-| **Язык** | Kotlin 2.3.10 |
-| **UI Framework** | Jetpack Compose, Navigation Compose |
-| **Архитектура** | MVVM / MVI, Clean Architecture, Hilt (DI) |
-| **Асинхронность** | Coroutines, StateFlow, SharedFlow |
-| **Сеть (Клиент)** | Ktor Client, WebSockets, JWT Auth Interceptor |
-| **Сеть (Сервер)** | Ktor Server (Netty), WebSockets |
-| **Локальная сеть** | Android NSD (Network Service Discovery) |
-| **База Данных** | PostgreSQL, JetBrains Exposed v1.1.1 (JDBC) |
+| Категория          | Технологии                                                  |
+|:-------------------|:------------------------------------------------------------|
+| **Язык**           | Kotlin 2.4.21                                               |
+| **UI Framework**   | Jetpack Compose, Navigation Compose                         |
+| **Архитектура**    | MVVM / MVI, Clean Architecture, Hilt (DI)                   |
+| **Асинхронность**  | Coroutines, StateFlow, SharedFlow                           |
+| **Сеть (Клиент)**  | Ktor Client, WebSockets, JWT Auth Interceptor               |
+| **Сеть (Сервер)**  | Ktor Server (Netty), WebSockets                             |
+| **Локальная сеть** | Android NSD (Network Service Discovery)                     |
+| **База Данных**    | PostgreSQL, JetBrains Exposed v1.6.1 (JDBC)                 |
 | **Оптимизация UI** | kotlinx-collections-immutable, graphicsLayer, SnapshotState |
 
 -----
@@ -121,4 +121,3 @@
 
   - [ ] Расширение БД сервера: добавление достижений (Achievements).
   - [ ] Магазин кастомизации: покупка рубашек карт и уникальных 3D-аватаров за виртуальные фишки.
-  - [ ] P2P Оффлайн: внедрение Wi-Fi Direct / Bluetooth для локальной игры без необходимости включать точку доступа на телефоне.

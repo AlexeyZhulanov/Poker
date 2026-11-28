@@ -3,7 +3,7 @@ package com.example.poker.shared.logic
 import com.example.poker.shared.model.Card
 import com.example.poker.shared.model.Rank
 import com.example.poker.shared.model.Suit
-import com.example.util.secureShuffle
+import com.example.poker.shared.util.secureShuffle
 import java.util.*
 
 class CardDeck {

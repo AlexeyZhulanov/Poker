@@ -1,4 +1,4 @@
-package com.example.util
+package com.example.poker.shared.util
 
 import java.security.SecureRandom
 

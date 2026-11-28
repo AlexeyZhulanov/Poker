@@ -154,6 +154,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface GameScreenLayoutParams {
     val topBarModifier: Modifier
@@ -456,13 +457,13 @@ fun AnimatedCommunityCards(
                             launch { cardOffsetsX[0].animateTo(targets.flopTarget1X, tween(250, easing = FastOutSlowInEasing)) }
 
                             launch {
-                                delay(100) // Ждем пока появится первая
+                                delay(100L.milliseconds) // Ждем пока появится первая
                                 launch { cardAlphas[1].animateTo(1f, tween(150)) }
                                 launch { cardOffsetsX[1].animateTo(targets.flopTarget2X, tween(250, easing = FastOutSlowInEasing)) }
                             }
 
                             launch {
-                                delay(200) // Ждем пока поедет вторая
+                                delay(200L.milliseconds) // Ждем пока поедет вторая
                                 launch { cardAlphas[2].animateTo(1f, tween(150)) }
                                 launch { cardOffsetsX[2].animateTo(targets.flopTarget3X, tween(250, easing = FastOutSlowInEasing)) }
                             }
@@ -478,7 +479,7 @@ fun AnimatedCommunityCards(
                             (0..2).forEach { i -> launch { cardAlphas[i].animateTo(1f, tween(100)) } }
                             (0..2).forEach { i -> launch { cardOffsetsX[i].animateTo(targets.flopTarget1X, tween((i + 1) * 300)) } }
                             (0..2).forEach { i -> launch { cardOffsetsY[i].animateTo(0f, tween((i + 1) * 300)) } }
-                            delay(950)
+                            delay(950L.milliseconds)
                             launch { cardOffsetsX[1].animateTo(targets.flopTarget2X, spring(stiffness = Spring.StiffnessLow)) }
                             launch { cardOffsetsX[2].animateTo(targets.flopTarget3X, spring(stiffness = Spring.StiffnessLow)) }
                         }
@@ -841,7 +842,7 @@ fun BetControls(
     }
     LaunchedEffect(Unit) {
         snapshotFlow { sliderPosition }
-            .sample(80)
+            .sample(80L.milliseconds)
             .collect { sampledValue ->
                 val newChips = sampledValue.toLong()
                 // Защита от зацикливания: обновляем только если значение реально изменилось
@@ -1253,7 +1254,7 @@ fun PlayerInfoWithTimer(
                 val newRemaining = (turnExpiresAt - (System.currentTimeMillis() + timeOffset)).coerceAtLeast(0L)
                 remainingTimeState.longValue = newRemaining
                 if (newRemaining == 0L) break
-                delay(updateDelay)
+                delay(updateDelay.milliseconds)
             }
         } else {
             remainingTimeState.longValue = 0L
@@ -1582,7 +1583,7 @@ fun UnderdogChoiceUi(
     LaunchedEffect(expiresAt) {
         while (remainingTime > 0) {
             remainingTime = expiresAt - (System.currentTimeMillis() + timeOffset)
-            delay(time)
+            delay(time.milliseconds)
         }
         onHideRunItState()
     }
@@ -1648,7 +1649,7 @@ fun FavoriteConfirmationUi(
     LaunchedEffect(expiresAt) {
         while (remainingTime > 0) {
             remainingTime = expiresAt - (System.currentTimeMillis() + timeOffset)
-            delay(time)
+            delay(time.milliseconds)
         }
         onHideRunItState()
     }
@@ -1704,7 +1705,7 @@ fun PlayerActionDisplay(
     LaunchedEffect(action?.id) {
         if (action != null) {
             visible = true
-            delay(2000L)
+            delay(2000L.milliseconds)
             visible = false
         }
     }
@@ -1911,7 +1912,7 @@ fun TopBar(
                         break
                     }
                     levelSeconds = remaining
-                    delay(1000L)
+                    delay(1000L.milliseconds)
                 }
             }
         }
