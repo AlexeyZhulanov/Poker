@@ -1,6 +1,8 @@
 package com.example.poker.ui.auth
 
 import android.util.Log
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.poker.shared.dto.LoginRequest
@@ -19,11 +21,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class AuthUiState(
-    val username: String = "",
     val isUsernameError: Boolean = false,
-    val email: String = "",
     val isEmailError: Boolean = false,
-    val password: String = "",
     val isPasswordError: Boolean = false,
     val isLoading: Boolean = false,
     val generalError: String? = null
@@ -35,11 +34,36 @@ class AuthViewModel @Inject constructor(
     private val appSettings: AppSettings
 ) : ViewModel() {
 
+    val usernameState = TextFieldState()
+    val passwordState = TextFieldState()
+    val emailState = TextFieldState()
+
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState = _uiState.asStateFlow()
 
     private val _navigationEvent = MutableSharedFlow<String>()
     val navigationEvent = _navigationEvent.asSharedFlow()
+
+    init {
+        // Валидация "на лету"
+        viewModelScope.launch {
+            snapshotFlow { usernameState.text }.collect { text ->
+                _uiState.update { it.copy(isUsernameError = text.isNotEmpty() && !validateUsername(text.toString())) }
+            }
+        }
+
+        viewModelScope.launch {
+            snapshotFlow { emailState.text }.collect { text ->
+                _uiState.update { it.copy(isEmailError = text.isNotEmpty() && !validateEmail(text.toString())) }
+            }
+        }
+
+        viewModelScope.launch {
+            snapshotFlow { passwordState.text }.collect { text ->
+                _uiState.update { it.copy(isPasswordError = text.isNotEmpty() && !validatePassword(text.toString())) }
+            }
+        }
+    }
 
     private fun validateUsername(username: String): Boolean {
         // Ник от 2 до 20 символов: англ/рус буквы, цифры, ! и $
@@ -58,36 +82,14 @@ class AuthViewModel @Inject constructor(
         return password.matches(passwordRegex)
     }
 
-    fun onUsernameChange(newUsername: String) {
-        _uiState.update {
-            it.copy(
-                username = newUsername,
-                isUsernameError = if (newUsername.isNotEmpty()) !validateUsername(newUsername) else false
-            )
-        }
-    }
-    fun onEmailChange(newEmail: String) {
-        _uiState.update {
-            it.copy(
-                email = newEmail,
-                isEmailError = if (newEmail.isNotEmpty()) !validateEmail(newEmail) else false
-            )
-        }
-    }
-    fun onPasswordChange(newPassword: String) {
-        _uiState.update {
-            it.copy(
-                password = newPassword,
-                isPasswordError = if (newPassword.isNotEmpty()) !validatePassword(newPassword) else false
-            )
-        }
-    }
-
     fun onRegisterClick() {
-        val currentState = _uiState.value
-        val isUsernameValid = validateUsername(currentState.username)
-        val isEmailValid = validateEmail(currentState.email)
-        val isPasswordValid = validatePassword(currentState.password)
+        val username = usernameState.text.toString()
+        val email = emailState.text.toString()
+        val password = passwordState.text.toString()
+
+        val isUsernameValid = validateUsername(username)
+        val isEmailValid = validateEmail(email)
+        val isPasswordValid = validatePassword(password)
 
         // Обновляем состояние ошибок для всех полей, чтобы показать их, если юзер нажал кнопку
         _uiState.update {
@@ -103,9 +105,7 @@ class AuthViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null) }
-            val result = authRepository.register(
-                RegisterRequest(currentState.username, currentState.email, currentState.password)
-            )
+            val result = authRepository.register(RegisterRequest(username, email, password))
             when(result) {
                 is Result.Success -> {
                     appSettings.saveAccessToken(result.data.accessToken)
@@ -121,9 +121,11 @@ class AuthViewModel @Inject constructor(
     }
 
     fun onLoginClick() {
-        val currentState = _uiState.value
-        val isEmailValid = validateEmail(currentState.email)
-        val isPasswordValid = validatePassword(currentState.password)
+        val email = emailState.text.toString()
+        val password = passwordState.text.toString()
+
+        val isEmailValid = validateEmail(email)
+        val isPasswordValid = validatePassword(password)
         _uiState.update {
             it.copy(
                 isEmailError = !isEmailValid,
@@ -136,7 +138,7 @@ class AuthViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, generalError = null) }
-            val result = authRepository.login(LoginRequest(currentState.email, currentState.password))
+            val result = authRepository.login(LoginRequest(email, password))
             Log.d("testLogin", result.toString())
             when(result) {
                 is Result.Success -> {

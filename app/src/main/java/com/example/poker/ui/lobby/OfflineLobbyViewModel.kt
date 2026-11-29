@@ -1,5 +1,6 @@
 package com.example.poker.ui.lobby
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.poker.data.remote.dto.DiscoveredGame
@@ -10,8 +11,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.net.URLEncoder
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class OfflineLobbyViewModel @Inject constructor(
@@ -39,7 +40,7 @@ class OfflineLobbyViewModel @Inject constructor(
                 val baseUrl = "ws://${game.hostAddress}:${game.port}/play"
                 navigate(encodeUrlWithCredentials(baseUrl))
             } finally {
-                delay(3000)
+                delay(3000L.milliseconds)
                 _isLoading.value = false
             }
         }
@@ -47,13 +48,12 @@ class OfflineLobbyViewModel @Inject constructor(
 
     private fun encodeUrlWithCredentials(baseUrl: String): String {
         val userId = appSettings.getUserId()
-        val username = URLEncoder.encode(appSettings.getUsername(), "UTF-8")
+        val username = Uri.encode(appSettings.getUsername())
         val fullUrl = "$baseUrl?userId=$userId&username=$username"
-        return URLEncoder.encode(fullUrl, "UTF-8") // Кодируем весь URL для навигации
+        return Uri.encode(fullUrl) // Кодируем весь URL для навигации
     }
 
     override fun onCleared() {
-        super.onCleared()
         offlineHostManager.stopDiscovery()
     }
 }

@@ -26,6 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class GameEngine(
     private val roomId: String,
@@ -81,7 +82,7 @@ class GameEngine(
                     val message = OutgoingMessage.BlindsUp(newLevel.smallBlind, newLevel.bigBlind, newLevel.ante, newLevel.level, System.currentTimeMillis() + durationMinutes * 60 * 1000L)
                     gameRoomService.broadcast(room.roomId, message)
                 }
-                delay(durationMinutes * 60 * 1000L)
+                delay((durationMinutes * 60 * 1000L).milliseconds)
                 currentLevelIndex++
             }
         }
@@ -225,7 +226,7 @@ class GameEngine(
 
         // Запускаем таймер на 15 секунд для активного игрока
         turnTimerJob = launch {
-            delay(15_000L)
+            delay(15_000L.milliseconds)
             handlePlayerTimeout()
         }
 
@@ -416,7 +417,7 @@ class GameEngine(
                 gameRoomService.updatePlayerStatesInRoom(roomId, gameState.playerStates)
                 gameState = gameState.copy(activePlayerPosition = -1, turnExpiresAt = null)
                 broadcastGameState()
-                delay(6500L) // Пауза для просмотра результата
+                delay(6500L.milliseconds) // Пауза для просмотра результата
                 startNewHand()
             }
             println("Players folded, start new game")
@@ -463,7 +464,7 @@ class GameEngine(
 
         // Запускаем новый таймер на 15 секунд для нового игрока
         turnTimerJob = launch {
-            delay(15_000L)
+            delay(15_000L.milliseconds)
             handlePlayerTimeout()
         }
 
@@ -597,7 +598,7 @@ class GameEngine(
             gameRoomService.updatePlayerStatesInRoom(roomId, gameState.playerStates)
             checkForSpectators()
             broadcastGameState()
-            delay(6500L) // задержка перед следующей раздачей
+            delay(6500L.milliseconds) // задержка перед следующей раздачей
             startNewHand()
         }
     }
@@ -764,7 +765,7 @@ class GameEngine(
             // Отсылаем предложение андердогу
             gameRoomService.sendToPlayer(roomId, underdogId, OutgoingMessage.OfferRunItForUnderdog(System.currentTimeMillis() + 15_000L))
             runItTimerJob = launch {
-                delay(15_000L)
+                delay(15_000L.milliseconds)
                 // Если андердог не ответил, автоматически выбираем "Run it once"
                 processUnderdogRunChoice(underdogId, 1)
             }
@@ -811,7 +812,7 @@ class GameEngine(
                 if(isFirst) isFirst = false
                 else {
                     calculateAndBroadcastEquity(currentRunCommunityCards, allDealtCards, run)
-                    delay(4000L)
+                    delay(4000L.milliseconds)
                 }
 
                 // Раздаем карты для следующей улицы
@@ -833,13 +834,13 @@ class GameEngine(
             // Определяем победителя для этой доски
             val hands = contenders.map { ps -> ps.player.userId to HandEvaluator.evaluate(ps.cards + currentRunCommunityCards) }
             calculateWinners(hands, gameState.playerStates, runCount)
-            delay(5500L)
+            delay(5500L.milliseconds)
         }
 
         // После распределения всех банков проверяем, не выбыл ли кто-то
         gameRoomService.updatePlayerStatesInRoom(roomId, gameState.playerStates)
         checkForSpectators()
-        delay(2500L)
+        delay(2500L.milliseconds)
         startNewHand()
     }
 
@@ -876,7 +877,7 @@ class GameEngine(
                 }
             }
             runItTimerJob = launch {
-                delay(15_000L)
+                delay(15_000L.milliseconds)
                 runItState = RunItState.NONE
                 runItOffer = null
                 launch { executeMultiRunShowdown(1) }

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 
 class GameRoomService : CoroutineScope {
     // Создаем Job + Dispatcher. SupervisorJob нужен, чтобы ошибка
@@ -109,7 +110,7 @@ class GameRoomService : CoroutineScope {
         // Запускаем таймер на 30 секунд. Если игрок не вернется, он будет удален из комнаты.
         val job = launch {
             println("Player $userId disconnected. Starting 45s reconnect timer...")
-            delay(45_000L)
+            delay(45_000L.milliseconds)
             println("Player $userId reconnect timer expired. Removing from room.")
             onLeave(roomId, userId) // Вызываем полный выход по истечении таймера
         }
