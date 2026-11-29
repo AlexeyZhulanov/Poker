@@ -1,7 +1,12 @@
 package com.example.poker.ui.lobby
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,9 +33,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,9 +44,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.poker.ui.game.ReconnectingText
 import com.example.poker.util.ROOM_ID
 
@@ -55,7 +63,7 @@ fun LobbyScreen(
     onNavigateToOnlineGame: (roomId: String) -> Unit,
     onNavigateToOfflineGame: (gameUrl: String) -> Unit
 ) {
-    val isReconnecting by onlineViewModel.isReconnecting.collectAsState()
+    val isReconnecting by onlineViewModel.isReconnecting.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Online", "Offline")
 
@@ -111,8 +119,8 @@ fun OnlineLobbyContent(
     viewModel: LobbyViewModel,
     onNavigateToGame: (roomId: String) -> Unit
 ) {
-    val rooms by viewModel.rooms.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val rooms by viewModel.rooms.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(Unit) {
@@ -150,16 +158,54 @@ fun OfflineLobbyContent(
     viewModel: OfflineLobbyViewModel,
     onJoinGame: (url: String) -> Unit
 ) {
-    val discoveredGames by viewModel.discoveredGames.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val discoveredGames by viewModel.discoveredGames.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Запускаем/останавливаем поиск игр при входе/выходе с экрана
-    DisposableEffect(Unit) {
-        viewModel.startDiscovery()
-        onDispose {
-            viewModel.stopDiscovery()
+    var permissionDenied by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        permissionDenied = !isGranted
+        if (isGranted) {
+            viewModel.startDiscovery()
         }
+    }
+
+    // Запрашиваем разрешение ровно один раз при входе на вкладку
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 37) {
+            val isGranted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_LOCAL_NETWORK
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (!isGranted) {
+                permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            }
+        }
+    }
+
+    // Управляем поиском в зависимости от жизненного цикла
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (Build.VERSION.SDK_INT >= 37) {
+            val isGranted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_LOCAL_NETWORK
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (isGranted) {
+                permissionDenied = false
+                viewModel.startDiscovery()
+            }
+        } else {
+            viewModel.startDiscovery()
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.stopDiscovery()
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -169,11 +215,28 @@ fun OfflineLobbyContent(
             Text("Открыть настройки Wi-Fi")
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-        Text("Найденные игры:", style = MaterialTheme.typography.titleMedium)
-        LazyColumn {
-            items(discoveredGames) { game ->
-                RoomItem(ROOM_ID, game.serviceName, 1,
-                    { viewModel.joinGame(game, onJoinGame) }, !isLoading)
+
+        if (permissionDenied) {
+            Text(
+                text = "Необходимо разрешение на поиск устройств в локальной сети",
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+            Button(onClick = {
+                if (Build.VERSION.SDK_INT >= 37) {
+                    permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                }
+            }) {
+                Text("Дать разрешение")
+            }
+        } else {
+            Text("Найденные игры:", style = MaterialTheme.typography.titleMedium)
+            LazyColumn {
+                items(discoveredGames) { game ->
+                    RoomItem(ROOM_ID, game.serviceName, 1,
+                        { viewModel.joinGame(game, onJoinGame) }, !isLoading)
+                }
             }
         }
     }

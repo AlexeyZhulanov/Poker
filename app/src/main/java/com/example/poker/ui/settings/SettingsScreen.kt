@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.poker.R
 import com.example.poker.shared.dto.UserResponse
 
@@ -43,8 +43,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onLogout: () -> Unit
 ) {
-    val isPerformanceMode by viewModel.isPerformanceMode.collectAsState()
-    val user by viewModel.userResponse.collectAsState()
+    val isPerformanceMode by viewModel.isPerformanceMode.collectAsStateWithLifecycle()
+    val user by viewModel.userResponse.collectAsStateWithLifecycle()
     var showEditUsernameDialog by remember { mutableStateOf(false) }
     val snackBarHostState = remember { SnackbarHostState() }
     var showExitDialog by remember { mutableStateOf(false) }

@@ -8,7 +8,12 @@ plugins {
 
 android {
     namespace = "com.example.poker"
-    compileSdk = 37
+
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.example.poker"
@@ -44,6 +49,8 @@ android {
             excludes.add("META-INF/LICENSE.txt")
             excludes.add("META-INF/NOTICE.txt")
             excludes.add("META-INF/io.netty.versions.properties")
+            excludes.add("META-INF/license/**")
+            excludes.add("META-INF/native-image/**")
         }
     }
 }

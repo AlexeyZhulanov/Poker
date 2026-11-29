@@ -1,6 +1,8 @@
 package com.example.poker.domain.model
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
@@ -47,7 +49,7 @@ import java.util.concurrent.Executor
 import kotlin.time.Duration.Companion.seconds
 
 class OfflineHostManager(
-    context: Context,
+    private val context: Context,
     private val gameRoomService: GameRoomService
 ) {
     private val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
@@ -77,6 +79,15 @@ class OfflineHostManager(
 
     private suspend fun startKtorServer() {
         if (serverJob?.isActive == true) return
+
+        // До сюда по идее дойти такое не должно, поэтому просто return без уведомлений для пользователя
+        if (Build.VERSION.SDK_INT >= 37 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.e("testOfflineHostManager", "Permission is not granted")
+            return
+        }
 
         // Для того, чтобы viewModel дожидалась завершения запуска сервера
         val serverReady = CompletableDeferred<Unit>()
@@ -234,6 +245,15 @@ class OfflineHostManager(
     fun discoverGames() {
         // Очищаем старые колбэки перед новым поиском
         stopDiscovery()
+
+        // До сюда по идее дойти такое не должно, поэтому просто return без уведомлений для пользователя
+        if (Build.VERSION.SDK_INT >= 37 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.e("testOfflineHostManager", "Permission is not granted")
+            return
+        }
 
         discoveryListener = object : NsdManager.DiscoveryListener {
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {

@@ -30,17 +30,16 @@ class CreateRoomViewModel @Inject constructor(
     private val appSettings: AppSettings
 ) : ViewModel() {
 
-    // Получаем флаг режима из аргументов навигации
-    private val isOfflineMode: Boolean = savedStateHandle.get<Boolean>("isOffline") ?: false
+    // Получаем флаг режима из аргументов навигации и делаем его стейтом
+    val isOfflineMode = MutableStateFlow(
+        savedStateHandle.get<Boolean>("isOffline") ?: false
+    ).asStateFlow()
 
     private val _roomName = MutableStateFlow("New Room")
     val roomName = _roomName.asStateFlow()
 
     private val _gameMode = MutableStateFlow(GameMode.CASH)
     val gameMode = _gameMode.asStateFlow()
-
-    //private val _initialStack = MutableStateFlow("1000")
-    //val initialStack = _initialStack.asStateFlow()
 
     private val _blindStructureType = MutableStateFlow(BlindStructureType.STANDARD)
     val blindStructureType = _blindStructureType.asStateFlow()
@@ -53,7 +52,6 @@ class CreateRoomViewModel @Inject constructor(
 
     fun onRoomNameChange(name: String) { _roomName.value = name }
     fun onGameModeChange(mode: GameMode) { _gameMode.value = mode }
-    //fun onStackChange(stack: String) { _initialStack.value = stack }
     fun onBlindStructureChange(type: BlindStructureType) { _blindStructureType.value = type }
 
     fun onCreateClick() {
@@ -69,7 +67,7 @@ class CreateRoomViewModel @Inject constructor(
                 bigBlind = 20,
                 blindStructureType = if (gameMode.value == GameMode.TOURNAMENT) blindStructureType.value else null
             )
-            if(isOfflineMode) {
+            if(isOfflineMode.value) {
                 createOfflineRoom(request)
             } else {
                 createOnlineRoom(request)
